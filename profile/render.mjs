@@ -179,12 +179,17 @@ function getGlyph(ch) {
 }
 
 // --- avatar to pixel grid ---
-async function buildAvatarGrid(size = 40) {
-  const candidates = ['profile/avatar.png', 'profile/avatar.jpg', 'profile/avatar.jpeg'];
+async function buildAvatarGrid(size = 40, explicitPath = null) {
   let avatarPath = null;
-  for (const rel of candidates) {
-    const p = path.join(root, rel);
-    try { await fs.access(p); avatarPath = p; break; } catch {}
+  if (explicitPath) {
+    avatarPath = path.isAbsolute(explicitPath) ? explicitPath : path.join(root, explicitPath);
+    try { await fs.access(avatarPath); } catch { throw new Error(`Avatar image not found: ${avatarPath}`); }
+  } else {
+    const candidates = ['profile/avatar.png', 'profile/avatar.jpg', 'profile/avatar.jpeg'];
+    for (const rel of candidates) {
+      const p = path.join(root, rel);
+      try { await fs.access(p); avatarPath = p; break; } catch {}
+    }
   }
   if (!avatarPath) throw new Error('No avatar image found (expected profile/avatar.png or avatar.jpg)');
   try {
@@ -312,7 +317,7 @@ ${body}
 }
 
 // --- HEADER ---
-function renderHeader(theme, fontB64, avatarGrid) {
+function renderHeader(theme, fontB64, avatarGrid, label = null) {
   const w = 1280, h = 420;
   const pad = 48;
   const cell = 8;
@@ -439,6 +444,10 @@ ${defs}
 <text class="locline" x="${nameX}" y="${locY}" font-size="16" fill="${theme.dim}">📍 ${loc}</text>
 <!-- decorative corner squares -->
 ${cornerDots(w,h,theme)}
+${label ? `<g>
+  <rect x="${w-150}" y="24" width="112" height="52" rx="10" fill="${theme.bg2}" stroke="${theme.accent}" stroke-opacity="0.8"/>
+  <text x="${w-94}" y="59" text-anchor="middle" font-size="26" fill="${theme.accent}" font-weight="700">${esc(label)}</text>
+</g>` : ''}
 `;
   return svgOpen(w, h, theme, fontB64, '', body);
 }
@@ -974,7 +983,7 @@ function renderFooter(theme, fontB64) {
 }
 
 // --- README builder ---
-function buildReadme(themesList) {
+async function buildReadme(themesList) {
   // links
   const links = [];
   const L = config.links || {};
@@ -997,6 +1006,21 @@ function buildReadme(themesList) {
   md += `<div align="center">\n\n`;
   md += pic('header', `${config.name} - profile header`, '100%') + '\n\n';
   md += `</div>\n\n`;
+
+  // temporary numbered avatar candidates - same header size, numbered in the card
+  try {
+    const avatarsDir = path.join(root, 'profile/avatars');
+    const files = (await fs.readdir(avatarsDir)).filter(f => /\.(png|jpe?g)$/i.test(f)).sort();
+    if (files.length) {
+      md += `<div align="center">\n`;
+      md += `**Avatar candidates (pick one number):**\n\n`;
+      files.forEach((f, i) => {
+        const num = String(i + 1);
+        md += pic(`header-${num}`, `Avatar candidate ${num}`, '100%') + '\n\n';
+      });
+      md += `</div>\n\n`;
+    }
+  } catch {}
 
   md += pic('about', 'About me - git log style', '100%') + '\n\n';
   md += pic('stack', 'Tech stack', '100%') + '\n\n';
@@ -1056,6 +1080,26 @@ async function main() {
   const avatarGrid = await buildAvatarGrid(40);
   console.log('Avatar grid ready.');
 
+  // candidate avatar grids for numbered preview (keeps the same header size; only the pixel source changes)
+  const avatarsDir = path.join(root, 'profile/avatars');
+  const candidateFiles = [];
+  try {
+    for (const f of await fs.readdir(avatarsDir)) {
+      if (/\.(png|jpe?g)$/i.test(f)) candidateFiles.push(f);
+    }
+  } catch {}
+  candidateFiles.sort();
+  const candidateGrids = [];
+  for (const f of candidateFiles) {
+    try {
+      const grid = await buildAvatarGrid(40, path.join('profile/avatars', f));
+      candidateGrids.push({ file: f, label: String(candidateGrids.length + 1), grid });
+    } catch (e) {
+      console.warn('Skipping avatar candidate', f, e.message);
+    }
+  }
+  console.log(`Prepared ${candidateGrids.length} numbered avatar candidates.`);
+
   const themeEntries = Object.entries(themes);
 
   for (const [name, theme] of themeEntries) {
@@ -1066,6 +1110,9 @@ async function main() {
     };
 
     await write(`header-${name}.svg`, renderHeader(theme, fontB64, avatarGrid));
+    for (const cand of candidateGrids) {
+      await write(`header-${cand.label}-${name}.svg`, renderHeader(theme, fontB64, cand.grid, cand.label));
+    }
     await write(`about-${name}.svg`, renderAbout(theme, fontB64));
     await write(`stack-${name}.svg`, renderStack(theme, fontB64));
     await write(`stats-${name}.svg`, renderStats(theme, fontB64));
@@ -1093,7 +1140,7 @@ async function main() {
     await write(`footer-${name}.svg`, renderFooter(theme, fontB64));
   }
 
-  const readme = buildReadme();
+  const readme = await buildReadme();
   await fs.writeFile(path.join(root, 'README.md'), readme);
   console.log('Wrote README.md');
   console.log('Done. Sample mode:', sample);
