@@ -1007,21 +1007,6 @@ async function buildReadme(themesList) {
   md += pic('header', `${config.name} - profile header`, '100%') + '\n\n';
   md += `</div>\n\n`;
 
-  // temporary numbered avatar candidates - same header size, numbered in the card
-  try {
-    const avatarsDir = path.join(root, 'profile/avatars');
-    const files = (await fs.readdir(avatarsDir)).filter(f => /\.(png|jpe?g)$/i.test(f)).sort();
-    if (files.length) {
-      md += `<div align="center">\n`;
-      md += `**Avatar candidates (pick one number):**\n\n`;
-      files.forEach((f, i) => {
-        const num = String(i + 1);
-        md += pic(`header-${num}`, `Avatar candidate ${num}`, '100%') + '\n\n';
-      });
-      md += `</div>\n\n`;
-    }
-  } catch {}
-
   md += pic('about', 'About me - git log style', '100%') + '\n\n';
   md += pic('stack', 'Tech stack', '100%') + '\n\n';
 
@@ -1080,25 +1065,6 @@ async function main() {
   const avatarGrid = await buildAvatarGrid(40);
   console.log('Avatar grid ready.');
 
-  // candidate avatar grids for numbered preview (keeps the same header size; only the pixel source changes)
-  const avatarsDir = path.join(root, 'profile/avatars');
-  const candidateFiles = [];
-  try {
-    for (const f of await fs.readdir(avatarsDir)) {
-      if (/\.(png|jpe?g)$/i.test(f)) candidateFiles.push(f);
-    }
-  } catch {}
-  candidateFiles.sort();
-  const candidateGrids = [];
-  for (const f of candidateFiles) {
-    try {
-      const grid = await buildAvatarGrid(40, path.join('profile/avatars', f));
-      candidateGrids.push({ file: f, label: String(candidateGrids.length + 1), grid });
-    } catch (e) {
-      console.warn('Skipping avatar candidate', f, e.message);
-    }
-  }
-  console.log(`Prepared ${candidateGrids.length} numbered avatar candidates.`);
 
   const themeEntries = Object.entries(themes);
 
@@ -1110,9 +1076,6 @@ async function main() {
     };
 
     await write(`header-${name}.svg`, renderHeader(theme, fontB64, avatarGrid));
-    for (const cand of candidateGrids) {
-      await write(`header-${cand.label}-${name}.svg`, renderHeader(theme, fontB64, cand.grid, cand.label));
-    }
     await write(`about-${name}.svg`, renderAbout(theme, fontB64));
     await write(`stack-${name}.svg`, renderStack(theme, fontB64));
     await write(`stats-${name}.svg`, renderStats(theme, fontB64));
