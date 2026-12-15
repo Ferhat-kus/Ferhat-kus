@@ -1,0 +1,69 @@
+{
+  "username": "Ferhat-kus",
+  "name": "FERHAT",
+  "role": "Full-stack developer building web & mobile products",
+  "location": "Istanbul, Turkey",
+  "about": [
+    "building BIST Analyzer — AI-assisted stock analysis (Nuxt/Supabase)",
+    "learning & shipping with TypeScript + Vue/Nuxt",
+    "shipped Unixy vector editor & BlankUI components (Sparkflow-org)",
+    "started building in public / 2023"
+  ],
+  "stack": [
+    "TypeScript",
+    "JavaScript",
+    "Vue.js",
+    "Nuxt",
+    "React Native",
+    "Flutter",
+    "Node.js",
+    "Supabase",
+    "Python",
+    "Tailwind CSS",
+    "Strapi",
+    "Git",
+    "GitHub",
+    "Figma",
+    "HTML5",
+    "CSS3"
+  ],
+  "projects": [
+    {
+      "name": "BIST Analyzer",
+      "url": "https://github.com/Ferhat-kus",
+      "description": "AI-assisted BIST stock analysis with scheduled jobs and charts.",
+      "language": "TypeScript",
+      "tags": ["Nuxt", "Supabase", "AI"]
+    },
+    {
+      "name": "Unixy",
+      "url": "https://github.com/Sparkflow-org",
+      "description": "Vector graphics editor with an infinite canvas on the web.",
+      "language": "TypeScript",
+      "tags": ["Canvas", "Editor", "Web"]
+    },
+    {
+      "name": "BlankUI",
+      "url": "https://github.com/Sparkflow-org",
+      "description": "Modern, modular TypeScript UI component collection.",
+      "language": "TypeScript",
+      "tags": ["UI", "Components"]
+    },
+    {
+      "name": "TodoProject",
+      "url": "https://github.com/Ferhat-kus/TodoProject",
+      "description": "My first React Native app — a simple, clean todo experience.",
+      "language": "JavaScript",
+      "tags": ["React Native", "Mobile"]
+    }
+  ],
+  "links": {
+    "instagram": "https://www.instagram.com/_ferhat_k._/",
+    "github": "https://github.com/Ferhat-kus",
+    "linkedin": "",
+    "email": "55ferhat.kus@gmail.com"
+  },
+  "theme": {
+    "accent": "#39d353"
+  }
+}

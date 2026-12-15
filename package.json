@@ -1,0 +1,15 @@
+{
+  "name": "ferhat-kus-profile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "fetch": "node profile/fetch.mjs",
+    "render": "node profile/render.mjs",
+    "build": "node profile/fetch.mjs && node profile/render.mjs"
+  },
+  "dependencies": {
+    "sharp": "0.33.5",
+    "simple-icons": "13.21.0",
+    "subset-font": "2.4.0"
+  }
+}
