@@ -10,6 +10,7 @@ on:
       - "profile/config.json"
       - "profile/fetch.mjs"
       - "profile/render.mjs"
+      - "profile/avatar.png"
       - "profile/avatar.jpg"
       - ".github/workflows/profile-cards.yml"
       - "package.json"

@@ -180,23 +180,46 @@ function getGlyph(ch) {
 
 // --- avatar to pixel grid ---
 async function buildAvatarGrid(size = 40) {
-  const avatarPath = path.join(root, 'profile/avatar.jpg');
+  const candidates = ['profile/avatar.png', 'profile/avatar.jpg', 'profile/avatar.jpeg'];
+  let avatarPath = null;
+  for (const rel of candidates) {
+    const p = path.join(root, rel);
+    try { await fs.access(p); avatarPath = p; break; } catch {}
+  }
+  if (!avatarPath) throw new Error('No avatar image found (expected profile/avatar.png or avatar.jpg)');
   try {
-    const img = sharp(avatarPath).resize(size, size, { fit: 'cover', position: 'attention' });
-    const { data: buf, info } = await img.greyscale().raw().toBuffer({ resolveWithObject: true });
-    // normalize to 0..6 levels
+    let pipeline = sharp(avatarPath).resize(size, size, { fit: 'cover', position: 'attention' });
+    // RGBA keeps transparency (bgremoved.png), so transparent background becomes empty squares.
+    const { data: buf, info } = await pipeline.raw().toBuffer({ resolveWithObject: true });
+    const channels = info.channels;
+    const hasAlpha = channels === 4 || channels === 2;
+    // normalize luminance of visible pixels to 0..6 levels
     let min = 255, max = 0;
-    for (let i=0;i<buf.length;i++){ if(buf[i]<min)min=buf[i]; if(buf[i]>max)max=buf[i]; }
+    for (let i=0; i<size*size; i++) {
+      const p = i * channels;
+      const alpha = hasAlpha ? buf[p + channels - 1] : 255;
+      if (alpha < 32) continue;
+      const v = 0.2126*buf[p] + 0.7152*buf[p+1] + 0.0722*buf[p+2];
+      if (v < min) min = v;
+      if (v > max) max = v;
+    }
     const range = Math.max(1, max-min);
     const cells = [];
     for (let y=0;y<size;y++) {
       for (let x=0;x<size;x++) {
-        const v = buf[y*size + x];
+        const p = (y*size + x) * channels;
+        const alpha = hasAlpha ? buf[p + channels - 1] : 255;
+        if (alpha < 100) {
+          // transparent background = empty square
+          cells.push({x,y,level:0});
+          continue;
+        }
+        const v = 0.2126*buf[p] + 0.7152*buf[p+1] + 0.0722*buf[p+2];
         const norm = (v - min) / range; // 0 dark .. 1 light
-        // map to 7 levels (0 = bg/empty, 6 = brightest)
-        let level = Math.round(norm * 6);
-        // make very dark background pixels empty-ish
-        // heuristic: corners/background tend to be very bright on light bg photos
+        // Preserve relative brightness: dark hair/shadows -> low glyph levels, highlights -> high levels.
+        let level = Math.max(1, Math.min(6, Math.round(norm * 5) + 1));
+        // faded edges
+        if (alpha < 180) level = Math.max(1, Math.round(level * (alpha / 180)));
         cells.push({x,y,level});
       }
     }
